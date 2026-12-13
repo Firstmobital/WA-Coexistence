@@ -20,6 +20,7 @@ import {
 import { getSettings } from "@/lib/settings";
 import { buildSendPayload, missingValues } from "@/lib/templates";
 import { getActiveAccount, graphConfigFor } from "@/lib/whatsapp/account";
+import { processPendingEvents } from "@/lib/webhook";
 import { backoffMs, classifyError } from "@/lib/whatsapp/errors";
 import { GraphError, sendMessage, type GraphConfig } from "@/lib/whatsapp/graph";
 
@@ -236,6 +237,8 @@ export async function runWorker(opts: { budgetMs: number }): Promise<WorkerResul
     if (Date.now() >= deadline - 12_000) stats.stoppedBecause = "budget";
   }
 
+  // Safety net for webhook events whose after() processing didn't finish (or were deferred).
+  await processPendingEvents(100).catch((e) => log.error("pending webhooks", { error: (e as Error).message }));
   stats.completedCampaigns = await completeFinishedCampaigns(d);
   const ready = await readyCount(d);
   const capLeft = stats.cap ? stats.cap.remaining > 0 : true;
