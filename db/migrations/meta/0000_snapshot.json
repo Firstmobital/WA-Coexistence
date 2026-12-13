@@ -1,5 +1,5 @@
 {
-  "id": "aceb697c-9053-4c0e-9caf-9caddbe2d02a",
+  "id": "db3bc79e-1ece-418b-8ea0-88d61b50b608",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -38,6 +38,19 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "options": {
+          "name": "options",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "paused_reason": {
+          "name": "paused_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",

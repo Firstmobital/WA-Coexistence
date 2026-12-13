@@ -16,6 +16,7 @@ export type ErrorKind =
   | "auth" // token problems
   | "server" // retryable 5xx / unknown transient
   | "uncertain" // we don't know if it was sent (worker crash mid-send)
+  | "missing_data" // a template variable resolved to an empty value for this guest
   | "other";
 
 export type ErrorInfo = {
@@ -118,3 +119,22 @@ export function backoffMs(attempt: number, random: () => number = Math.random): 
   const capped = Math.min(base, 30 * 60_000);
   return Math.round(capped * (0.8 + random() * 0.4));
 }
+
+/** UI label for a stored job error. */
+export function describeJobError(kind: string | null, code: number | null): string {
+  if (kind === "uncertain") return UNCERTAIN_ERROR.label;
+  if (kind === "missing_data") return "A template variable was empty for this guest. Fix the guest data, then requeue.";
+  return classifyError(code).label;
+}
+
+/** Failed kinds that are safe to put back in the queue from the UI. */
+export const REQUEUEABLE_KINDS = new Set<string>([
+  "server",
+  "rate_limited",
+  "template_problem",
+  "payment",
+  "auth",
+  "account_restricted",
+  "missing_data",
+  "other",
+]);

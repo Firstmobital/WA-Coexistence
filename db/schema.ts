@@ -169,6 +169,13 @@ export type AudienceSpec =
   | { kind: "filter"; tag?: string; side?: string; group?: string; rsvp?: string; search?: string }
   | { kind: "ids"; ids: string[] };
 
+export type CampaignOptions = {
+  /** Skip guests who already got a message (sent/delivered/read) in any other campaign. */
+  skipAlreadyInvited?: boolean;
+  /** Skip guests who already RSVP'd. */
+  skipResponded?: boolean;
+};
+
 export const campaigns = pgTable("campaigns", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
@@ -177,6 +184,9 @@ export const campaigns = pgTable("campaigns", {
     .references(() => templates.id, { onDelete: "restrict" }),
   mapping: jsonb("mapping").$type<CampaignMapping>().notNull(),
   audience: jsonb("audience").$type<AudienceSpec>().notNull(),
+  options: jsonb("options").$type<CampaignOptions>().notNull().default({}),
+  /** Why the system paused it (e.g. template paused, payment issue). */
+  pausedReason: text("paused_reason"),
   status: campaignStatus("status").notNull().default("draft"),
   /** Snapshot of dry-run at launch time; jobs inherit it. */
   dryRun: boolean("dry_run").notNull().default(false),

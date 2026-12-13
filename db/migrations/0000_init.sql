@@ -8,6 +8,8 @@ CREATE TABLE "campaigns" (
 	"template_id" uuid NOT NULL,
 	"mapping" jsonb NOT NULL,
 	"audience" jsonb NOT NULL,
+	"options" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"paused_reason" text,
 	"status" "campaign_status" DEFAULT 'draft' NOT NULL,
 	"dry_run" boolean DEFAULT false NOT NULL,
 	"launched_at" timestamp with time zone,
