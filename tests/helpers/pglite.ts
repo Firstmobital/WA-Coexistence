@@ -8,7 +8,7 @@ import * as schema from "@/db/schema";
 export async function makeTestDb() {
   const client = new PGlite();
   const db = drizzle(client, { schema });
-  await migrate(db, { migrationsFolder: path.resolve(__dirname, "../../db/migrations") });
+  await migrate(db, { migrationsFolder: path.resolve(import.meta.dirname, "../../db/migrations") });
   return { db, client };
 }
 

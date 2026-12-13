@@ -23,6 +23,7 @@ const schema = z.object({
   SUPABASE_URL: z.string().url(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
   SUPABASE_STORAGE_BUCKET: z.string().min(1).default("invites"),
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(20).default(5),
 
   ADMIN_PASSWORD_HASH: z
     .string()

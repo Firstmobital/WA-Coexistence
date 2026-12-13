@@ -17,7 +17,7 @@ declare global {
  */
 export function db(): DB {
   if (!globalThis.__db) {
-    const client = postgres(env().DATABASE_URL, { prepare: false, max: 5, idle_timeout: 20 });
+    const client = postgres(env().DATABASE_URL, { prepare: false, max: env().DATABASE_POOL_MAX, idle_timeout: 20 });
     globalThis.__db = drizzle(client, { schema });
   }
   return globalThis.__db;

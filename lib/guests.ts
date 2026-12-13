@@ -2,6 +2,7 @@ import "server-only";
 import { and, arrayContains, asc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { AudienceSpec } from "@/db/schema";
+import { rowsOf } from "@/lib/queue";
 
 export type GuestFilter = { search?: string; tag?: string; side?: string; group?: string; rsvp?: string; delivery?: string };
 
@@ -20,7 +21,7 @@ export function guestWhere(f: GuestFilter): SQL | undefined {
   }
   if (f.delivery) {
     // Latest job status for this guest across campaigns.
-    const latest = sql`(select j.status::text from message_jobs j where j.guest_id = ${g.id} order by j.created_at desc limit 1)`;
+    const latest = sql`(select j.status::text from message_jobs j where j.guest_id = "guests"."id" order by j.created_at desc limit 1)`;
     if (f.delivery === "never") conds.push(sql`${latest} is null`);
     else conds.push(sql`${latest} = ${f.delivery}`);
   }
@@ -42,8 +43,8 @@ export async function listGuests(f: GuestFilter, limit = 5000) {
       rsvpAt: g.rsvpAt,
       notes: g.notes,
       createdAt: g.createdAt,
-      lastStatus: sql<string | null>`(select j.status::text from message_jobs j where j.guest_id = ${g.id} order by j.created_at desc limit 1)`,
-      lastErrorCode: sql<number | null>`(select j.error_code from message_jobs j where j.guest_id = ${g.id} order by j.created_at desc limit 1)`,
+      lastStatus: sql<string | null>`(select j.status::text from message_jobs j where j.guest_id = "guests"."id" order by j.created_at desc limit 1)`,
+      lastErrorCode: sql<number | null>`(select j.error_code from message_jobs j where j.guest_id = "guests"."id" order by j.created_at desc limit 1)`,
     })
     .from(g)
     .where(guestWhere(f))
@@ -63,7 +64,7 @@ export async function resolveAudience(a: AudienceSpec): Promise<schema.Guest[]> 
 
 export async function distinctTags(): Promise<string[]> {
   const rows = await db().execute<{ tag: string }>(sql`select distinct unnest(tags) as tag from guests order by 1`);
-  return Array.from(rows as unknown as Array<{ tag: string }>).map((r) => r.tag);
+  return rowsOf<{ tag: string }>(rows).map((r) => r.tag);
 }
 
 export async function distinctValues(): Promise<{ sides: string[]; groups: string[] }> {
