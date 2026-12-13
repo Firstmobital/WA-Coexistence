@@ -54,8 +54,10 @@ Error codes are translated into plain language. For example, **131049** shows as
    DATABASE_URL='postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres' npm run db:migrate
    ```
 
-   This applies `db/migrations/0000_init.sql` (tables, enums and indexes) and `0001_seed_and_rls.sql`. The second file seeds the single settings row and **enables RLS on every table with no policies**. That locks the tables against the public `anon` and `authenticated` API keys; the app connects as the database owner, so it is unaffected.
-4. **Storage:** the app creates a **public** bucket named `invites` (or your `SUPABASE_STORAGE_BUCKET`) the first time you upload template media. It must be public because WhatsApp fetches the header media by URL at send time. To create it yourself instead: Storage → New bucket → `invites` → Public.
+   Everything the app creates lives in its own Postgres schema, **`wedding`**: 10 tables, 4 enum types, and Drizzle's migration log `wedding.__drizzle_migrations`. Nothing is created in, or changed in, `public`, so the app can share a database with other projects. `db/migrations/0000_init.sql` creates the schema, tables and indexes. `0001_seed_and_rls.sql` seeds the single settings row, removes the `anon` and `authenticated` roles' access to the schema, and **enables RLS on every table with no policies**. The `wedding` schema is also not in Supabase's exposed API schemas, so the public API can't see it at all. The app connects as the database owner, so none of this affects it.
+
+   > Already applied to project `tnakgaoqyumgfxklkujl` (13 Dec 2026), together with the matching Drizzle log entries, so running `npm run db:migrate` there is a no-op. Future schema changes go through `npm run db:generate` then `npm run db:migrate`.
+4. **Storage:** the app uses a **public** bucket named `invites` (or your `SUPABASE_STORAGE_BUCKET`), and creates it the first time you upload template media if it doesn't exist. It must be public because WhatsApp fetches the header media by URL at send time. It accepts JPEG, PNG, MP4 and PDF files up to 100 MB. Your project's global upload limit (Storage → Settings) still applies on top of that, and is 50 MB on the free plan. Already created on `tnakgaoqyumgfxklkujl`.
 5. **API keys** (Project Settings → API): copy the Project URL into `SUPABASE_URL` and the **service_role** key into `SUPABASE_SERVICE_ROLE_KEY`. The service key is used only on the server.
 
 ---
@@ -239,7 +241,7 @@ Work through these in order before sending to real guests:
 
 - Logs mask phone numbers (`+91******3210`) and redact tokens.
 - The business token is encrypted at rest with AES-256-GCM. If you rotate `TOKEN_ENCRYPTION_KEY`, you need to connect again.
-- Supabase RLS is enabled with no policies, so the public Supabase API can't read guest data.
+- All data is in the private `wedding` schema: it isn't exposed through Supabase's REST API, the public API roles have no access to it, and RLS is enabled with no policies.
 
 **India billing (time-sensitive)**
 

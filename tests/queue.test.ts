@@ -94,7 +94,7 @@ describe("claimJobs", () => {
     await seed(5);
     const first = await claimJobs(any(), { limit: 5, dailyCap: 2, workerId: "w" });
     for (const j of first.jobs) await markSent(any(), j.id, `wamid.${j.id}`, {});
-    await db.execute(sql`update message_jobs set sent_at = now() - interval '25 hours' where sent_at is not null`);
+    await db.execute(sql`update wedding.message_jobs set sent_at = now() - interval '25 hours' where sent_at is not null`);
     const again = await claimJobs(any(), { limit: 5, dailyCap: 2, workerId: "w" });
     expect(again.jobs).toHaveLength(2);
   });
@@ -110,7 +110,7 @@ describe("claimJobs", () => {
   it("skips paused campaigns and jobs not yet due", async () => {
     await seed(3, { campaignStatus: "paused" });
     const { campaign } = await seed(3);
-    await db.execute(sql`update message_jobs set next_attempt_at = now() + interval '10 minutes' where campaign_id = ${campaign.id}`);
+    await db.execute(sql`update wedding.message_jobs set next_attempt_at = now() + interval '10 minutes' where campaign_id = ${campaign.id}`);
     const { jobs } = await claimJobs(any(), { limit: 10, dailyCap: 250, workerId: "w" });
     expect(jobs).toHaveLength(0);
   });
@@ -137,7 +137,7 @@ describe("job lifecycle", () => {
   it("stale 'sending' jobs become failed/uncertain, never re-sent", async () => {
     await seed(2);
     await claimJobs(any(), { limit: 2, dailyCap: 250, workerId: "w" });
-    await db.execute(sql`update message_jobs set locked_at = now() - interval '10 minutes'`);
+    await db.execute(sql`update wedding.message_jobs set locked_at = now() - interval '10 minutes'`);
     expect(await recoverStaleJobs(any(), 300)).toBe(2);
     const rows = await db.select().from(schema.messageJobs);
     expect(rows.every((r) => r.status === "failed" && r.errorKind === "uncertain")).toBe(true);

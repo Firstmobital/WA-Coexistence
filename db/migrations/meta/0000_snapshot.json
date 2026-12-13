@@ -1,12 +1,12 @@
 {
-  "id": "db3bc79e-1ece-418b-8ea0-88d61b50b608",
+  "id": "652097fd-6b00-4226-8fa8-8633a03a5aae",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.campaigns": {
+    "wedding.campaigns": {
       "name": "campaigns",
-      "schema": "",
+      "schema": "wedding",
       "columns": {
         "id": {
           "name": "id",
@@ -55,7 +55,7 @@
         "status": {
           "name": "status",
           "type": "campaign_status",
-          "typeSchema": "public",
+          "typeSchema": "wedding",
           "primaryKey": false,
           "notNull": true,
           "default": "'draft'"
@@ -100,6 +100,7 @@
           "name": "campaigns_template_id_templates_id_fk",
           "tableFrom": "campaigns",
           "tableTo": "templates",
+          "schemaTo": "wedding",
           "columnsFrom": [
             "template_id"
           ],
@@ -116,9 +117,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.chat_messages": {
+    "wedding.chat_messages": {
       "name": "chat_messages",
-      "schema": "",
+      "schema": "wedding",
       "columns": {
         "id": {
           "name": "id",
@@ -237,6 +238,7 @@
           "name": "chat_messages_guest_id_guests_id_fk",
           "tableFrom": "chat_messages",
           "tableTo": "guests",
+          "schemaTo": "wedding",
           "columnsFrom": [
             "guest_id"
           ],
@@ -253,9 +255,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.guests": {
+    "wedding.guests": {
       "name": "guests",
-      "schema": "",
+      "schema": "wedding",
       "columns": {
         "id": {
           "name": "id",
@@ -305,7 +307,7 @@
         "rsvp_status": {
           "name": "rsvp_status",
           "type": "rsvp_status",
-          "typeSchema": "public",
+          "typeSchema": "wedding",
           "primaryKey": false,
           "notNull": true,
           "default": "'pending'"
@@ -376,9 +378,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.message_jobs": {
+    "wedding.message_jobs": {
       "name": "message_jobs",
-      "schema": "",
+      "schema": "wedding",
       "columns": {
         "id": {
           "name": "id",
@@ -407,7 +409,7 @@
         "status": {
           "name": "status",
           "type": "job_status",
-          "typeSchema": "public",
+          "typeSchema": "wedding",
           "primaryKey": false,
           "notNull": true,
           "default": "'queued'"
@@ -599,6 +601,7 @@
           "name": "message_jobs_campaign_id_campaigns_id_fk",
           "tableFrom": "message_jobs",
           "tableTo": "campaigns",
+          "schemaTo": "wedding",
           "columnsFrom": [
             "campaign_id"
           ],
@@ -612,6 +615,7 @@
           "name": "message_jobs_guest_id_guests_id_fk",
           "tableFrom": "message_jobs",
           "tableTo": "guests",
+          "schemaTo": "wedding",
           "columnsFrom": [
             "guest_id"
           ],
@@ -628,9 +632,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.rsvps": {
+    "wedding.rsvps": {
       "name": "rsvps",
-      "schema": "",
+      "schema": "wedding",
       "columns": {
         "id": {
           "name": "id",
@@ -653,7 +657,7 @@
         "response": {
           "name": "response",
           "type": "rsvp_status",
-          "typeSchema": "public",
+          "typeSchema": "wedding",
           "primaryKey": false,
           "notNull": true
         },
@@ -720,6 +724,7 @@
           "name": "rsvps_guest_id_guests_id_fk",
           "tableFrom": "rsvps",
           "tableTo": "guests",
+          "schemaTo": "wedding",
           "columnsFrom": [
             "guest_id"
           ],
@@ -733,6 +738,7 @@
           "name": "rsvps_campaign_id_campaigns_id_fk",
           "tableFrom": "rsvps",
           "tableTo": "campaigns",
+          "schemaTo": "wedding",
           "columnsFrom": [
             "campaign_id"
           ],
@@ -749,9 +755,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.settings": {
+    "wedding.settings": {
       "name": "settings",
-      "schema": "",
+      "schema": "wedding",
       "columns": {
         "id": {
           "name": "id",
@@ -824,9 +830,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.templates": {
+    "wedding.templates": {
       "name": "templates",
-      "schema": "",
+      "schema": "wedding",
       "columns": {
         "id": {
           "name": "id",
@@ -1000,9 +1006,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.wa_contacts": {
+    "wedding.wa_contacts": {
       "name": "wa_contacts",
-      "schema": "",
+      "schema": "wedding",
       "columns": {
         "id": {
           "name": "id",
@@ -1085,9 +1091,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.webhook_events": {
+    "wedding.webhook_events": {
       "name": "webhook_events",
-      "schema": "",
+      "schema": "wedding",
       "columns": {
         "id": {
           "name": "id",
@@ -1186,9 +1192,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.whatsapp_account": {
+    "wedding.whatsapp_account": {
       "name": "whatsapp_account",
-      "schema": "",
+      "schema": "wedding",
       "columns": {
         "id": {
           "name": "id",
@@ -1241,7 +1247,7 @@
         "state": {
           "name": "state",
           "type": "account_state",
-          "typeSchema": "public",
+          "typeSchema": "wedding",
           "primaryKey": false,
           "notNull": true,
           "default": "'pending'"
@@ -1375,18 +1381,18 @@
     }
   },
   "enums": {
-    "public.account_state": {
+    "wedding.account_state": {
       "name": "account_state",
-      "schema": "public",
+      "schema": "wedding",
       "values": [
         "pending",
         "connected",
         "disconnected"
       ]
     },
-    "public.campaign_status": {
+    "wedding.campaign_status": {
       "name": "campaign_status",
-      "schema": "public",
+      "schema": "wedding",
       "values": [
         "draft",
         "running",
@@ -1395,9 +1401,9 @@
         "cancelled"
       ]
     },
-    "public.job_status": {
+    "wedding.job_status": {
       "name": "job_status",
-      "schema": "public",
+      "schema": "wedding",
       "values": [
         "queued",
         "sending",
@@ -1408,9 +1414,9 @@
         "cancelled"
       ]
     },
-    "public.rsvp_status": {
+    "wedding.rsvp_status": {
       "name": "rsvp_status",
-      "schema": "public",
+      "schema": "wedding",
       "values": [
         "pending",
         "attending",
@@ -1418,7 +1424,9 @@
       ]
     }
   },
-  "schemas": {},
+  "schemas": {
+    "wedding": "wedding"
+  },
   "sequences": {},
   "roles": {},
   "policies": {},

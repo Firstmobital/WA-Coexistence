@@ -1,8 +1,10 @@
-CREATE TYPE "public"."account_state" AS ENUM('pending', 'connected', 'disconnected');--> statement-breakpoint
-CREATE TYPE "public"."campaign_status" AS ENUM('draft', 'running', 'paused', 'completed', 'cancelled');--> statement-breakpoint
-CREATE TYPE "public"."job_status" AS ENUM('queued', 'sending', 'sent', 'delivered', 'read', 'failed', 'cancelled');--> statement-breakpoint
-CREATE TYPE "public"."rsvp_status" AS ENUM('pending', 'attending', 'declined');--> statement-breakpoint
-CREATE TABLE "campaigns" (
+CREATE SCHEMA "wedding";
+--> statement-breakpoint
+CREATE TYPE "wedding"."account_state" AS ENUM('pending', 'connected', 'disconnected');--> statement-breakpoint
+CREATE TYPE "wedding"."campaign_status" AS ENUM('draft', 'running', 'paused', 'completed', 'cancelled');--> statement-breakpoint
+CREATE TYPE "wedding"."job_status" AS ENUM('queued', 'sending', 'sent', 'delivered', 'read', 'failed', 'cancelled');--> statement-breakpoint
+CREATE TYPE "wedding"."rsvp_status" AS ENUM('pending', 'attending', 'declined');--> statement-breakpoint
+CREATE TABLE "wedding"."campaigns" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"name" text NOT NULL,
 	"template_id" uuid NOT NULL,
@@ -10,7 +12,7 @@ CREATE TABLE "campaigns" (
 	"audience" jsonb NOT NULL,
 	"options" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"paused_reason" text,
-	"status" "campaign_status" DEFAULT 'draft' NOT NULL,
+	"status" "wedding"."campaign_status" DEFAULT 'draft' NOT NULL,
 	"dry_run" boolean DEFAULT false NOT NULL,
 	"launched_at" timestamp with time zone,
 	"completed_at" timestamp with time zone,
@@ -18,7 +20,7 @@ CREATE TABLE "campaigns" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "chat_messages" (
+CREATE TABLE "wedding"."chat_messages" (
 	"id" bigserial PRIMARY KEY NOT NULL,
 	"wamid" text NOT NULL,
 	"direction" text NOT NULL,
@@ -33,7 +35,7 @@ CREATE TABLE "chat_messages" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "guests" (
+CREATE TABLE "wedding"."guests" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"name" text NOT NULL,
 	"phone_e164" text NOT NULL,
@@ -41,19 +43,19 @@ CREATE TABLE "guests" (
 	"group_name" text,
 	"tags" text[] DEFAULT '{}'::text[] NOT NULL,
 	"custom" jsonb DEFAULT '{}'::jsonb NOT NULL,
-	"rsvp_status" "rsvp_status" DEFAULT 'pending' NOT NULL,
+	"rsvp_status" "wedding"."rsvp_status" DEFAULT 'pending' NOT NULL,
 	"rsvp_at" timestamp with time zone,
 	"notes" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "message_jobs" (
+CREATE TABLE "wedding"."message_jobs" (
 	"id" bigserial PRIMARY KEY NOT NULL,
 	"campaign_id" uuid NOT NULL,
 	"guest_id" uuid NOT NULL,
 	"phone_e164" text NOT NULL,
-	"status" "job_status" DEFAULT 'queued' NOT NULL,
+	"status" "wedding"."job_status" DEFAULT 'queued' NOT NULL,
 	"wamid" text,
 	"dry_run" boolean DEFAULT false NOT NULL,
 	"error_code" integer,
@@ -73,18 +75,18 @@ CREATE TABLE "message_jobs" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "rsvps" (
+CREATE TABLE "wedding"."rsvps" (
 	"id" bigserial PRIMARY KEY NOT NULL,
 	"guest_id" uuid NOT NULL,
 	"campaign_id" uuid,
-	"response" "rsvp_status" NOT NULL,
+	"response" "wedding"."rsvp_status" NOT NULL,
 	"source" text NOT NULL,
 	"wamid" text,
 	"raw_text" text,
 	"received_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "settings" (
+CREATE TABLE "wedding"."settings" (
 	"id" integer PRIMARY KEY DEFAULT 1 NOT NULL,
 	"daily_cap" integer DEFAULT 250 NOT NULL,
 	"dry_run" boolean DEFAULT true NOT NULL,
@@ -96,7 +98,7 @@ CREATE TABLE "settings" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "templates" (
+CREATE TABLE "wedding"."templates" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"name" text NOT NULL,
 	"language" text NOT NULL,
@@ -121,7 +123,7 @@ CREATE TABLE "templates" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "wa_contacts" (
+CREATE TABLE "wedding"."wa_contacts" (
 	"id" bigserial PRIMARY KEY NOT NULL,
 	"contact_key" text NOT NULL,
 	"phone" text,
@@ -133,7 +135,7 @@ CREATE TABLE "wa_contacts" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "webhook_events" (
+CREATE TABLE "wedding"."webhook_events" (
 	"id" bigserial PRIMARY KEY NOT NULL,
 	"dedupe_key" text NOT NULL,
 	"fields" text[] DEFAULT '{}'::text[] NOT NULL,
@@ -144,7 +146,7 @@ CREATE TABLE "webhook_events" (
 	"received_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "whatsapp_account" (
+CREATE TABLE "wedding"."whatsapp_account" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"waba_id" text NOT NULL,
 	"phone_number_id" text NOT NULL,
@@ -153,7 +155,7 @@ CREATE TABLE "whatsapp_account" (
 	"verified_name" text,
 	"encrypted_token" text NOT NULL,
 	"is_on_biz_app" boolean,
-	"state" "account_state" DEFAULT 'pending' NOT NULL,
+	"state" "wedding"."account_state" DEFAULT 'pending' NOT NULL,
 	"session_info" jsonb,
 	"subscribed_at" timestamp with time zone,
 	"contacts_sync_request_id" text,
@@ -175,23 +177,23 @@ CREATE TABLE "whatsapp_account" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "campaigns" ADD CONSTRAINT "campaigns_template_id_templates_id_fk" FOREIGN KEY ("template_id") REFERENCES "public"."templates"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_guest_id_guests_id_fk" FOREIGN KEY ("guest_id") REFERENCES "public"."guests"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "message_jobs" ADD CONSTRAINT "message_jobs_campaign_id_campaigns_id_fk" FOREIGN KEY ("campaign_id") REFERENCES "public"."campaigns"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "message_jobs" ADD CONSTRAINT "message_jobs_guest_id_guests_id_fk" FOREIGN KEY ("guest_id") REFERENCES "public"."guests"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "rsvps" ADD CONSTRAINT "rsvps_guest_id_guests_id_fk" FOREIGN KEY ("guest_id") REFERENCES "public"."guests"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "rsvps" ADD CONSTRAINT "rsvps_campaign_id_campaigns_id_fk" FOREIGN KEY ("campaign_id") REFERENCES "public"."campaigns"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-CREATE UNIQUE INDEX "chat_wamid_dir_uq" ON "chat_messages" USING btree ("wamid","direction");--> statement-breakpoint
-CREATE INDEX "chat_guest_idx" ON "chat_messages" USING btree ("guest_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "guests_phone_uq" ON "guests" USING btree ("phone_e164");--> statement-breakpoint
-CREATE INDEX "guests_rsvp_idx" ON "guests" USING btree ("rsvp_status");--> statement-breakpoint
-CREATE UNIQUE INDEX "jobs_campaign_guest_uq" ON "message_jobs" USING btree ("campaign_id","guest_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "jobs_wamid_uq" ON "message_jobs" USING btree ("wamid");--> statement-breakpoint
-CREATE INDEX "jobs_claim_idx" ON "message_jobs" USING btree ("status","next_attempt_at");--> statement-breakpoint
-CREATE INDEX "jobs_sent_at_idx" ON "message_jobs" USING btree ("sent_at");--> statement-breakpoint
-CREATE UNIQUE INDEX "rsvps_wamid_uq" ON "rsvps" USING btree ("wamid");--> statement-breakpoint
-CREATE INDEX "rsvps_guest_idx" ON "rsvps" USING btree ("guest_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "templates_name_lang_uq" ON "templates" USING btree ("name","language");--> statement-breakpoint
-CREATE UNIQUE INDEX "wa_contacts_key_uq" ON "wa_contacts" USING btree ("contact_key");--> statement-breakpoint
-CREATE UNIQUE INDEX "webhook_events_dedupe_uq" ON "webhook_events" USING btree ("dedupe_key");--> statement-breakpoint
-CREATE INDEX "webhook_events_unprocessed_idx" ON "webhook_events" USING btree ("processed","received_at");
+ALTER TABLE "wedding"."campaigns" ADD CONSTRAINT "campaigns_template_id_templates_id_fk" FOREIGN KEY ("template_id") REFERENCES "wedding"."templates"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "wedding"."chat_messages" ADD CONSTRAINT "chat_messages_guest_id_guests_id_fk" FOREIGN KEY ("guest_id") REFERENCES "wedding"."guests"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "wedding"."message_jobs" ADD CONSTRAINT "message_jobs_campaign_id_campaigns_id_fk" FOREIGN KEY ("campaign_id") REFERENCES "wedding"."campaigns"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "wedding"."message_jobs" ADD CONSTRAINT "message_jobs_guest_id_guests_id_fk" FOREIGN KEY ("guest_id") REFERENCES "wedding"."guests"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "wedding"."rsvps" ADD CONSTRAINT "rsvps_guest_id_guests_id_fk" FOREIGN KEY ("guest_id") REFERENCES "wedding"."guests"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "wedding"."rsvps" ADD CONSTRAINT "rsvps_campaign_id_campaigns_id_fk" FOREIGN KEY ("campaign_id") REFERENCES "wedding"."campaigns"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "chat_wamid_dir_uq" ON "wedding"."chat_messages" USING btree ("wamid","direction");--> statement-breakpoint
+CREATE INDEX "chat_guest_idx" ON "wedding"."chat_messages" USING btree ("guest_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "guests_phone_uq" ON "wedding"."guests" USING btree ("phone_e164");--> statement-breakpoint
+CREATE INDEX "guests_rsvp_idx" ON "wedding"."guests" USING btree ("rsvp_status");--> statement-breakpoint
+CREATE UNIQUE INDEX "jobs_campaign_guest_uq" ON "wedding"."message_jobs" USING btree ("campaign_id","guest_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "jobs_wamid_uq" ON "wedding"."message_jobs" USING btree ("wamid");--> statement-breakpoint
+CREATE INDEX "jobs_claim_idx" ON "wedding"."message_jobs" USING btree ("status","next_attempt_at");--> statement-breakpoint
+CREATE INDEX "jobs_sent_at_idx" ON "wedding"."message_jobs" USING btree ("sent_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "rsvps_wamid_uq" ON "wedding"."rsvps" USING btree ("wamid");--> statement-breakpoint
+CREATE INDEX "rsvps_guest_idx" ON "wedding"."rsvps" USING btree ("guest_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "templates_name_lang_uq" ON "wedding"."templates" USING btree ("name","language");--> statement-breakpoint
+CREATE UNIQUE INDEX "wa_contacts_key_uq" ON "wedding"."wa_contacts" USING btree ("contact_key");--> statement-breakpoint
+CREATE UNIQUE INDEX "webhook_events_dedupe_uq" ON "wedding"."webhook_events" USING btree ("dedupe_key");--> statement-breakpoint
+CREATE INDEX "webhook_events_unprocessed_idx" ON "wedding"."webhook_events" USING btree ("processed","received_at");

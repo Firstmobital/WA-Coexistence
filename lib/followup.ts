@@ -43,19 +43,19 @@ export async function followUpList(opts: { tag?: string } = {}): Promise<FollowU
   const res = await db().execute(sql`
     with latest as (
       select distinct on (j.guest_id) j.*
-        from message_jobs j
+        from wedding.message_jobs j
        where j.dry_run = false and j.status not in ('cancelled', 'queued', 'sending')
        order by j.guest_id, j.created_at desc
     )
     select l.id as job_id, g.id as guest_id, g.name as guest_name, l.phone_e164, g.tags,
            c.name as campaign_name, l.status::text as status, l.error_code, l.error_kind,
            l.sent_at, l.failed_at, l.rendered->>'renderedBody' as rendered_body,
-           (select max(m.sent_at) from chat_messages m
+           (select max(m.sent_at) from wedding.chat_messages m
              where m.direction = 'echo' and m.guest_id = g.id
                and m.sent_at > coalesce(l.failed_at, l.sent_at)) as manual_echo_at
       from latest l
-      join guests g on g.id = l.guest_id
-      join campaigns c on c.id = l.campaign_id
+      join wedding.guests g on g.id = l.guest_id
+      join wedding.campaigns c on c.id = l.campaign_id
      where g.rsvp_status = 'pending'
        and (
          (l.status = 'failed' and l.error_kind in (${sql.join(MANUAL_KINDS.map((k) => sql`${k}`), sql`, `)}))

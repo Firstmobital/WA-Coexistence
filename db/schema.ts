@@ -6,14 +6,16 @@ import {
   index,
   integer,
   jsonb,
-  pgEnum,
-  pgTable,
+  pgSchema,
   serial,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+
+/** All app tables live in their own Postgres schema, kept apart from anything else in the database. */
+export const wedding = pgSchema("wedding");
 
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => ts("created_at").notNull().defaultNow();
@@ -25,7 +27,7 @@ const updatedAt = () =>
 
 /* ------------------------------------------------------------------ settings */
 
-export const settings = pgTable("settings", {
+export const settings = wedding.table("settings", {
   id: integer("id").primaryKey().default(1),
   /** Max unique recipients in a rolling 24h window (match your Meta messaging limit tier). */
   dailyCap: integer("daily_cap").notNull().default(250),
@@ -43,9 +45,9 @@ export const settings = pgTable("settings", {
 
 /* ---------------------------------------------------------- whatsapp account */
 
-export const accountState = pgEnum("account_state", ["pending", "connected", "disconnected"]);
+export const accountState = wedding.enum("account_state", ["pending", "connected", "disconnected"]);
 
-export const whatsappAccount = pgTable("whatsapp_account", {
+export const whatsappAccount = wedding.table("whatsapp_account", {
   id: serial("id").primaryKey(),
   wabaId: text("waba_id").notNull(),
   phoneNumberId: text("phone_number_id").notNull(),
@@ -79,9 +81,9 @@ export const whatsappAccount = pgTable("whatsapp_account", {
 
 /* -------------------------------------------------------------------- guests */
 
-export const rsvpStatus = pgEnum("rsvp_status", ["pending", "attending", "declined"]);
+export const rsvpStatus = wedding.enum("rsvp_status", ["pending", "attending", "declined"]);
 
-export const guests = pgTable(
+export const guests = wedding.table(
   "guests",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -109,7 +111,7 @@ export type TemplateButton =
   | { type: "QUICK_REPLY"; text: string }
   | { type: "URL"; text: string; url: string; example?: string };
 
-export const templates = pgTable(
+export const templates = wedding.table(
   "templates",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -144,7 +146,7 @@ export const templates = pgTable(
 
 /* ----------------------------------------------------------------- campaigns */
 
-export const campaignStatus = pgEnum("campaign_status", [
+export const campaignStatus = wedding.enum("campaign_status", [
   "draft",
   "running",
   "paused",
@@ -176,7 +178,7 @@ export type CampaignOptions = {
   skipResponded?: boolean;
 };
 
-export const campaigns = pgTable("campaigns", {
+export const campaigns = wedding.table("campaigns", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   templateId: uuid("template_id")
@@ -198,7 +200,7 @@ export const campaigns = pgTable("campaigns", {
 
 /* -------------------------------------------------------------- message jobs */
 
-export const jobStatus = pgEnum("job_status", [
+export const jobStatus = wedding.enum("job_status", [
   "queued",
   "sending",
   "sent",
@@ -208,7 +210,7 @@ export const jobStatus = pgEnum("job_status", [
   "cancelled",
 ]);
 
-export const messageJobs = pgTable(
+export const messageJobs = wedding.table(
   "message_jobs",
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
@@ -251,7 +253,7 @@ export const messageJobs = pgTable(
 
 /* ------------------------------------------------------------ webhook events */
 
-export const webhookEvents = pgTable(
+export const webhookEvents = wedding.table(
   "webhook_events",
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
@@ -272,7 +274,7 @@ export const webhookEvents = pgTable(
 
 /* --------------------------------------------------------------------- rsvps */
 
-export const rsvps = pgTable(
+export const rsvps = wedding.table(
   "rsvps",
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
@@ -297,7 +299,7 @@ export const rsvps = pgTable(
  *  - echo: you -> guest from the Business app (smb_message_echoes)
  *  - history: synced chat history (history webhook)
  */
-export const chatMessages = pgTable(
+export const chatMessages = wedding.table(
   "chat_messages",
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
@@ -320,7 +322,7 @@ export const chatMessages = pgTable(
 );
 
 /** Contacts from the Business app address book (smb_app_state_sync). */
-export const waContacts = pgTable(
+export const waContacts = wedding.table(
   "wa_contacts",
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),

@@ -158,7 +158,7 @@ export async function requeueFailed(campaignId: string, kinds: string[]): Promis
   if (res.length) {
     await db()
       .update(schema.campaigns)
-      .set({ status: sql`case when status = 'completed' then 'running'::campaign_status else status end`, completedAt: null })
+      .set({ status: sql`case when status = 'completed' then 'running'::wedding.campaign_status else status end`, completedAt: null })
       .where(eq(schema.campaigns.id, campaignId));
   }
   return res.length;

@@ -41,10 +41,10 @@ export async function capStatus(db: AnyDB, cap: number): Promise<CapStatus> {
     db,
     sql`
       select
-        (select count(distinct phone_e164) from message_jobs
+        (select count(distinct phone_e164) from wedding.message_jobs
            where dry_run = false and sent_at is not null and sent_at > now() - interval '24 hours') as used,
-        (select count(*) from message_jobs where dry_run = false and status = 'sending') as in_flight,
-        (select min(sent_at) from message_jobs
+        (select count(*) from wedding.message_jobs where dry_run = false and status = 'sending') as in_flight,
+        (select min(sent_at) from wedding.message_jobs
            where dry_run = false and sent_at is not null and sent_at > now() - interval '24 hours') as oldest
     `,
   );
@@ -70,7 +70,7 @@ export async function recoverStaleJobs(db: AnyDB, staleAfterSeconds: number): Pr
   const rows = await q<{ id: number }>(
     db,
     sql`
-      update message_jobs
+      update wedding.message_jobs
          set status = 'failed',
              error_kind = 'uncertain',
              error_message = 'Send was interrupted; it may or may not have been delivered. Check the chat before resending.',
@@ -108,8 +108,8 @@ export async function claimJobs(
         ? await q<{ id: number }>(
             tx as unknown as AnyDB,
             sql`
-              select j.id from message_jobs j
-                join campaigns c on c.id = j.campaign_id
+              select j.id from wedding.message_jobs j
+                join wedding.campaigns c on c.id = j.campaign_id
                where j.status = 'queued' and j.next_attempt_at <= now()
                  and c.status = 'running' and j.dry_run = false
                order by j.next_attempt_at, j.id
@@ -124,8 +124,8 @@ export async function claimJobs(
         ? await q<{ id: number }>(
             tx as unknown as AnyDB,
             sql`
-              select j.id from message_jobs j
-                join campaigns c on c.id = j.campaign_id
+              select j.id from wedding.message_jobs j
+                join wedding.campaigns c on c.id = j.campaign_id
                where j.status = 'queued' and j.next_attempt_at <= now()
                  and c.status = 'running' and j.dry_run = true
                order by j.next_attempt_at, j.id
@@ -141,7 +141,7 @@ export async function claimJobs(
     const jobs = await q<ClaimedJob>(
       tx as unknown as AnyDB,
       sql`
-        update message_jobs
+        update wedding.message_jobs
            set status = 'sending', locked_at = now(), locked_by = ${opts.workerId},
                attempts = attempts + 1, updated_at = now()
          where id in (${sql.join(
@@ -157,7 +157,7 @@ export async function claimJobs(
 
 export async function markSent(db: AnyDB, jobId: number, wamid: string, rendered: unknown): Promise<void> {
   await db.execute(sql`
-    update message_jobs
+    update wedding.message_jobs
        set status = 'sent', wamid = ${wamid}, sent_at = now(), rendered = ${JSON.stringify(rendered)}::jsonb,
            locked_at = null, locked_by = null, error_code = null, error_title = null,
            error_message = null, error_kind = null, updated_at = now()
@@ -169,7 +169,7 @@ export type JobError = { code: number | null; title: string | null; message: str
 
 export async function markFailed(db: AnyDB, jobId: number, err: JobError, rendered?: unknown): Promise<void> {
   await db.execute(sql`
-    update message_jobs
+    update wedding.message_jobs
        set status = 'failed', error_code = ${err.code}, error_title = ${err.title},
            error_message = ${err.message}, error_kind = ${err.kind}, failed_at = now(),
            rendered = coalesce(${rendered === undefined ? null : JSON.stringify(rendered)}::jsonb, rendered),
@@ -180,7 +180,7 @@ export async function markFailed(db: AnyDB, jobId: number, err: JobError, render
 
 export async function markRetry(db: AnyDB, jobId: number, delayMs: number, err: JobError): Promise<void> {
   await db.execute(sql`
-    update message_jobs
+    update wedding.message_jobs
        set status = 'queued', next_attempt_at = now() + make_interval(secs => ${delayMs / 1000}),
            error_code = ${err.code}, error_title = ${err.title}, error_message = ${err.message},
            error_kind = ${err.kind}, locked_at = null, locked_by = null, updated_at = now()
@@ -191,7 +191,7 @@ export async function markRetry(db: AnyDB, jobId: number, delayMs: number, err: 
 /** Give a claimed job back untouched (e.g. its campaign was paused mid-batch). */
 export async function releaseJob(db: AnyDB, jobId: number): Promise<void> {
   await db.execute(sql`
-    update message_jobs
+    update wedding.message_jobs
        set status = 'queued', attempts = greatest(attempts - 1, 0), locked_at = null, locked_by = null, updated_at = now()
      where id = ${jobId} and status = 'sending'
   `);
@@ -202,11 +202,11 @@ export async function completeFinishedCampaigns(db: AnyDB): Promise<number> {
   const rows = await q<{ id: string }>(
     db,
     sql`
-      update campaigns c
+      update wedding.campaigns c
          set status = 'completed', completed_at = now(), updated_at = now()
        where c.status = 'running'
          and c.launched_at is not null
-         and not exists (select 1 from message_jobs j where j.campaign_id = c.id and j.status in ('queued', 'sending'))
+         and not exists (select 1 from wedding.message_jobs j where j.campaign_id = c.id and j.status in ('queued', 'sending'))
       returning id
     `,
   );
@@ -221,7 +221,7 @@ export async function readyCount(db: AnyDB): Promise<{ real: number; dry: number
       select
         count(*) filter (where j.dry_run = false) as real,
         count(*) filter (where j.dry_run = true) as dry
-        from message_jobs j join campaigns c on c.id = j.campaign_id
+        from wedding.message_jobs j join wedding.campaigns c on c.id = j.campaign_id
        where j.status = 'queued' and j.next_attempt_at <= now() and c.status = 'running'
     `,
   );
@@ -245,7 +245,7 @@ export async function applyStatus(
     const rows = await q<{ id: number }>(
       db,
       sql`
-        update message_jobs
+        update wedding.message_jobs
            set status = 'failed', failed_at = ${s.timestamp.toISOString()}::timestamptz,
                error_code = ${s.error?.code ?? null}, error_title = ${s.error?.title ?? null},
                error_message = ${s.error?.message ?? null}, error_kind = ${s.error?.kind ?? null},
@@ -264,12 +264,12 @@ export async function applyStatus(
   const rows = await q<{ id: number }>(
     db,
     sql`
-      update message_jobs
+      update wedding.message_jobs
          set status = case
                when status = 'failed' then status
                when (case status::text when 'queued' then 0 when 'sending' then 1 when 'sent' then 2
                                         when 'delivered' then 3 when 'read' then 4 else 0 end) < ${rank}
-                 then ${s.status}::job_status
+                 then ${s.status}::wedding.job_status
                else status end,
              sent_at = coalesce(sent_at, ${ts}::timestamptz),
              delivered_at = case when ${isDelivered} then coalesce(delivered_at, ${ts}::timestamptz) else delivered_at end,

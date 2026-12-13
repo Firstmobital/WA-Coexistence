@@ -110,7 +110,7 @@ describe("webhook processing", () => {
     let [row] = await db.select().from(schema.webhookEvents).where(eq(schema.webhookEvents.id, ev!.id));
     expect(row!.processed).toBe(false);
     expect(row!.error).toMatch(/deferred/);
-    await db.execute(sql`update webhook_events set received_at = now() - interval '11 minutes'`);
+    await db.execute(sql`update wedding.webhook_events set received_at = now() - interval '11 minutes'`);
     await processEvent(ev!.id);
     [row] = await db.select().from(schema.webhookEvents).where(eq(schema.webhookEvents.id, ev!.id));
     expect(row!.processed).toBe(true);
